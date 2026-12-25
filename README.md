@@ -1,6 +1,8 @@
 # template-cpp
 
 See [AGENTS.md](AGENTS.md) for the working, verification, performance and commit policies.
+Project records: [decisions](docs/decisions.md), [architecture](docs/architecture.html) and
+[security](docs/security.html). GitHub shows the HTML pages as source; open them from a checkout.
 
 Minimal C++26 library template: clang, CMake + Ninja, dependencies via `FetchContent` (GoogleTest, RapidCheck), hooks via [prek](https://prek.j178.dev).
 
