@@ -42,13 +42,36 @@ add_library(template::template ALIAS template)
 target_include_directories(template PUBLIC include)
 target_link_libraries(template PRIVATE $<BUILD_INTERFACE:template_options>)
 
+if(CMAKE_SYSTEM_NAME STREQUAL "Linux" AND (template_BUILD_EXAMPLES OR template_BUILD_TESTS))
+    option(APP_SECCOMP "Install an additional libseccomp filter" OFF)
+    add_library(app-security STATIC src/permissions.cpp)
+    target_include_directories(app-security PUBLIC src)
+    target_link_libraries(app-security PRIVATE template_options)
+    if(APP_SECCOMP)
+        find_library(SECCOMP_LIBRARY seccomp REQUIRED)
+        target_compile_definitions(app-security PUBLIC APP_SECCOMP)
+        target_link_libraries(app-security PRIVATE "${SECCOMP_LIBRARY}")
+    endif()
+    if(template_PGO STREQUAL "GENERATE")
+        target_compile_definitions(app-security PRIVATE APP_WRITE_PROFILES)
+    endif()
+endif()
+
 if(template_BUILD_EXAMPLES)
     add_executable(template_example examples/main.cpp)
     target_link_libraries(template_example PRIVATE template template_options)
+    if(TARGET app-security)
+        target_link_libraries(template_example PRIVATE app-security)
+    endif()
 endif()
 
 if(template_BUILD_TESTS)
     enable_testing()
+    if(TARGET app-security)
+        add_executable(security-test tests/permissions.cpp)
+        target_link_libraries(security-test PRIVATE app-security template_options)
+        add_test(NAME permissions COMMAND security-test)
+    endif()
     include(FetchContent)
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
     FetchContent_Declare(googletest
@@ -84,6 +107,9 @@ if(template_COVERAGE)
     set(_cov_dir "${CMAKE_BINARY_DIR}/coverage")
     set(_cov_args $<TARGET_FILE:template_tests> -instr-profile=${_cov_dir}/coverage.profdata
         -ignore-filename-regex=/_deps/ -ignore-filename-regex=/tests/)
+    if(TARGET security-test)
+        list(APPEND _cov_args -object $<TARGET_FILE:security-test>)
+    endif()
     add_custom_target(coverage
         COMMAND ${CMAKE_COMMAND} -E rm -rf ${_cov_dir}
         COMMAND ${CMAKE_COMMAND} -E env LLVM_PROFILE_FILE=${_cov_dir}/%p.profraw
@@ -96,6 +122,9 @@ if(template_COVERAGE)
         DEPENDS template_tests
         COMMENT "Coverage report: ${_cov_dir}/html/index.html"
     )
+    if(TARGET security-test)
+        add_dependencies(coverage security-test)
+    endif()
 endif()
 
 # Mutation testing with Mull: cmake --workflow --preset mutation
@@ -114,12 +143,27 @@ if(template_MUTATION)
         WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
         USES_TERMINAL
     )
+    if(TARGET security-test)
+        add_custom_command(TARGET mutation POST_BUILD
+            COMMAND ${MULL_RUNNER} $<TARGET_FILE:security-test>
+            WORKING_DIRECTORY ${PROJECT_SOURCE_DIR}
+            USES_TERMINAL
+        )
+        add_dependencies(mutation security-test)
+    endif()
 endif()
 
 # Static analysis on our sources: cmake --workflow --preset lint
 if(PROJECT_IS_TOP_LEVEL)
     file(GLOB_RECURSE _lint_sources CONFIGURE_DEPENDS
         ${PROJECT_SOURCE_DIR}/src/*.cpp ${PROJECT_SOURCE_DIR}/examples/*.cpp ${PROJECT_SOURCE_DIR}/tests/*.cpp)
+
+    if(NOT TARGET app-security)
+        list(REMOVE_ITEM _lint_sources "${PROJECT_SOURCE_DIR}/src/permissions.cpp")
+    endif()
+    if(NOT TARGET security-test)
+        list(REMOVE_ITEM _lint_sources "${PROJECT_SOURCE_DIR}/tests/permissions.cpp")
+    endif()
 
     find_program(CLANG_TIDY clang-tidy)
     if(CLANG_TIDY)

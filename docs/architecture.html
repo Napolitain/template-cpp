@@ -25,6 +25,12 @@
                     Refer to them here by ID, for example D-001. Trust boundaries are in
                     <a href="security.html">security.html</a>.
                 </p>
+                <p>
+                    The <a href="security.html#permissions">Linux policy</a> lives in this
+                    checkout (<a href="decisions.md">D-012 through D-015</a>). The Linux example
+                    calls security::restrict_process before formatting the greeting. The public
+                    library leaves permissions unchanged.
+                </p>
             </div>
             <section class="diagram" aria-labelledby="system">
                 <h2 id="system">System</h2>
@@ -46,7 +52,7 @@
                                 "column": 2,
                                 "row": 1,
                                 "kind": "code",
-                                "detail": "Entry point. Keep it thin: behaviour belongs in the library."
+                                "detail": "The Linux example calls security::restrict_process before formatting the greeting. The public library leaves permissions unchanged."
                             },
                             {
                                 "id": "core",
@@ -79,6 +85,14 @@
                                 "row": 3,
                                 "kind": "gate",
                                 "detail": "tests/test_lib.cpp: examples and properties."
+                            },
+                            {
+                                "id": "policy",
+                                "label": "Linux permissions",
+                                "column": 2,
+                                "row": 2,
+                                "kind": "gate",
+                                "detail": "src/permissions.cpp defines the startup policy. Landlock is the default layer and seccomp is optional."
                             }
                         ],
                         "groups": [
@@ -101,6 +115,16 @@
                                         "from": "user",
                                         "to": "main",
                                         "text": "./build/release/template_example starts the example."
+                                    },
+                                    {
+                                        "from": "main",
+                                        "to": "policy",
+                                        "text": "The Linux example calls security::restrict_process before formatting the greeting. The public library leaves permissions unchanged."
+                                    },
+                                    {
+                                        "from": "policy",
+                                        "to": "main",
+                                        "text": "The process keeps each installed restriction. Only requested diagnostics go to stderr."
                                     },
                                     {
                                         "from": "main",

@@ -29,6 +29,36 @@ prek run -a --hook-stage pre-push    # pre-push hooks
 - pre-commit: `clang-format -i`
 - pre-push: `lint` preset (`clang-tidy --fix --fix-notes` + `cppcheck`, no autofix available), `coverage` preset (tests + coverage gate)
 
+## Linux permissions
+
+The greeting CLI uses inherited stdout. By default it asks Landlock to deny new
+file access, program execution and supported network operations. Seccomp is
+opt-in.
+
+Edit [the policy](src/permissions.cpp) or remove the startup call in
+[the example](examples/main.cpp). Library consumers keep their own permissions.
+The Linux executable needs kernel headers with Landlock support. Only the PGO
+training build permits profile writes.
+
+Missing kernel support leaves the program running. Set
+`TEMPLATE_SECURITY_DIAGNOSTICS=1` for status on stderr. Review
+[remaining access](docs/security.html#permissions) and update the permission tests
+as features change.
+
+```sh
+cmake --workflow --preset release
+TEMPLATE_SECURITY_DIAGNOSTICS=1 build/release/template_example
+```
+
+Opting in to seccomp requires the system libseccomp development files
+(`libseccomp-dev` on Ubuntu) and the library at runtime.
+
+```sh
+# Optional seccomp build
+cmake --preset release -B build/seccomp -DAPP_SECCOMP=ON
+cmake --build build/seccomp --target template_example
+```
+
 ## Optional Nix shell
 
 Installing the tools directly on NixOS (or another OS) remains supported. The

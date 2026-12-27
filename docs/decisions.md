@@ -16,6 +16,10 @@ says when to add a row and when to ask the user first.
 | D-009 | 2026-12-25 | Clang with C++26, CMake presets, and test dependencies through `FetchContent`; no package manager | One matching LLVM toolchain, nothing extra to install, and the same commands for people, agents and CI | `high` |
 | D-010 | 2026-12-25 | Limit function complexity (cognitive 15); refactor instead of suppressing | Readable code, and a guard on agent-written code | `high` |
 | D-011 | 2026-12-25 | Release builds favor speed: native CPU tuning, full LTO and stripping | Maximum speed | `high` |
+| D-012 | 2026-12-27 | Design applications and CLIs to restrict themselves by default where practical. Developers can change or remove any restriction. | Limit what a compromised dependency can do while keeping application design flexible. | `high` |
+| D-013 | 2026-12-27 | Restrict the Linux greeting CLI to its needs. Use direct Landlock syscalls and libseccomp in process. Keep running when support is missing and expose status only in diagnostics. | Use new kernel features without waiting for bindings, avoid hand-written BPF and keep startup compatible without a launcher. | `medium` |
+| D-014 | 2026-12-27 | Enable Landlock by default in native Linux applications. Keep seccomp opt-in. | Landlock is simple, powerful and stable. Seccomp is harder to maintain and less useful for these applications. | `high` |
+| D-015 | 2026-12-27 | Prefer the project's own language for startup restrictions. | Keep the implementation simple for developers to understand and change. | `low` |
 
 These first rows come from the template. They apply to projects created from it until
 the user changes them.
